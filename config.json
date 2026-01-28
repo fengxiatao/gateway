@@ -1,0 +1,20 @@
+{
+  "gateway_id": "GW001",
+  "gateway_name": "智能楼宇网关",
+  "http": {
+    "enabled": true,
+    "port": 8080,
+    "static_path": "/home/Tronlong/work/gateway/www"
+  },
+  "websocket": {
+    "enabled": true,
+    "port": 8081
+  },
+  "mqtt": {
+    "enabled": false,
+    "port": 1883
+  },
+  "edge_server": {
+    "enabled": false
+  }
+}

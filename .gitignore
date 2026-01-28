@@ -1,0 +1,52 @@
+# 编译输出
+build/
+bin/
+lib/
+*.o
+*.a
+*.so
+*.dylib
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# 系统文件
+.DS_Store
+Thumbs.db
+
+# 日志
+*.log
+logs/
+
+# 临时文件
+*.tmp
+*.temp
+
+# 配置文件（可能包含敏感信息）
+config.local.json
+secrets.json
+
+# 第三方依赖（如果使用 vcpkg/conan）
+vcpkg_installed/
+.conan/
+
+# 测试产物
+Testing/
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+Makefile
+compile_commands.json
+
+# 证书和密钥
+*.pem
+*.key
+*.crt
+
+# 用户数据
+/var/
+users.dat

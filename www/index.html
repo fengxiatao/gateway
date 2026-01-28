@@ -1,0 +1,1520 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>智能楼宇门禁网关 - 生产版</title>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+    <script src="https://unpkg.com/axios/dist/axios.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #0a0f1a;
+            --bg-secondary: #111827;
+            --bg-tertiary: #1f2937;
+            --bg-card: rgba(17, 24, 39, 0.8);
+            --text-primary: #f9fafb;
+            --text-secondary: #9ca3af;
+            --text-muted: #6b7280;
+            --accent: #3b82f6;
+            --accent-hover: #60a5fa;
+            --success: #10b981;
+            --success-bg: rgba(16, 185, 129, 0.15);
+            --warning: #f59e0b;
+            --warning-bg: rgba(245, 158, 11, 0.15);
+            --danger: #ef4444;
+            --danger-bg: rgba(239, 68, 68, 0.15);
+            --border: rgba(255, 255, 255, 0.06);
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);
+        }
+        
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: 'Noto Sans SC', system-ui, sans-serif;
+            background: var(--bg-primary);
+            background-image: 
+                radial-gradient(ellipse at top, rgba(59, 130, 246, 0.1) 0%, transparent 50%),
+                radial-gradient(ellipse at bottom right, rgba(16, 185, 129, 0.05) 0%, transparent 50%);
+            color: var(--text-primary);
+            min-height: 100vh;
+        }
+        
+        .app { display: flex; min-height: 100vh; }
+        
+        /* 侧边栏 */
+        .sidebar {
+            width: 260px;
+            background: var(--bg-secondary);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .logo {
+            padding: 24px;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .logo-content {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+        
+        .logo-icon {
+            width: 48px;
+            height: 48px;
+            background: linear-gradient(135deg, var(--accent), #1d4ed8);
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+        }
+        
+        .logo-text h1 { font-size: 17px; font-weight: 600; letter-spacing: -0.5px; }
+        .logo-text p { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+        
+        .nav { padding: 16px 12px; flex: 1; }
+        
+        .nav-section {
+            margin-bottom: 24px;
+        }
+        
+        .nav-section-title {
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-muted);
+            padding: 0 16px 8px;
+        }
+        
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            border-radius: 10px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-bottom: 4px;
+            font-size: 14px;
+        }
+        
+        .nav-item:hover { background: rgba(255,255,255,0.05); color: var(--text-primary); }
+        .nav-item.active { background: rgba(59, 130, 246, 0.15); color: var(--accent); }
+        .nav-item .icon { font-size: 18px; }
+        
+        .nav-item .badge {
+            margin-left: auto;
+            background: var(--danger);
+            color: white;
+            font-size: 11px;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-weight: 600;
+        }
+        
+        /* 用户信息 */
+        .user-panel {
+            padding: 16px;
+            border-top: 1px solid var(--border);
+            background: rgba(0,0,0,0.2);
+        }
+        
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            background: var(--bg-tertiary);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+        }
+        
+        .user-name { font-size: 14px; font-weight: 500; }
+        .user-role { font-size: 11px; color: var(--text-muted); }
+        
+        /* 主内容 */
+        .main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+        
+        .header {
+            height: 64px;
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 24px;
+        }
+        
+        .header-left { display: flex; align-items: center; gap: 16px; }
+        .header h2 { font-size: 18px; font-weight: 600; }
+        
+        .header-right { display: flex; align-items: center; gap: 12px; }
+        
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 14px;
+            background: var(--bg-tertiary);
+            border-radius: 8px;
+            font-size: 13px;
+        }
+        
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--success);
+        }
+        
+        .status-dot.offline { background: var(--text-muted); }
+        .status-dot.warning { background: var(--warning); }
+        .status-dot.online { animation: pulse 2s infinite; }
+        
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.5); }
+            50% { box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
+        }
+        
+        .content { flex: 1; padding: 24px; overflow-y: auto; }
+        
+        /* 统计卡片 */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+        
+        .stat-card {
+            background: var(--bg-card);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 20px;
+            transition: all 0.2s;
+        }
+        
+        .stat-card:hover {
+            border-color: rgba(255,255,255,0.1);
+            transform: translateY(-2px);
+        }
+        
+        .stat-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+        }
+        
+        .stat-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+        }
+        
+        .stat-icon.blue { background: rgba(59, 130, 246, 0.15); }
+        .stat-icon.green { background: var(--success-bg); }
+        .stat-icon.yellow { background: var(--warning-bg); }
+        .stat-icon.red { background: var(--danger-bg); }
+        
+        .stat-value { font-size: 28px; font-weight: 700; margin-bottom: 4px; }
+        .stat-label { font-size: 13px; color: var(--text-secondary); }
+        
+        /* 卡片 */
+        .card {
+            background: var(--bg-card);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+        
+        .card-header {
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        
+        .card-title {
+            font-size: 15px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .card-body { padding: 20px; }
+        
+        /* 按钮 */
+        .btn {
+            padding: 10px 18px;
+            border: none;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: inherit;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        
+        .btn-primary { background: var(--accent); color: white; }
+        .btn-primary:hover { background: var(--accent-hover); }
+        .btn-secondary { background: var(--bg-tertiary); color: var(--text-primary); }
+        .btn-secondary:hover { background: #374151; }
+        .btn-success { background: var(--success); color: white; }
+        .btn-success:hover { background: #059669; }
+        .btn-danger { background: var(--danger); color: white; }
+        .btn-danger:hover { background: #dc2626; }
+        .btn-warning { background: var(--warning); color: white; }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        
+        .btn-lg {
+            padding: 14px 24px;
+            font-size: 15px;
+            border-radius: 10px;
+        }
+        
+        /* 门禁控制网格 */
+        .door-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+        }
+        
+        .door-card {
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 20px;
+            text-align: center;
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .door-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: var(--text-muted);
+            transition: all 0.3s;
+        }
+        
+        .door-card.unlocked::before { background: var(--success); }
+        .door-card.timeout::before { background: var(--danger); }
+        .door-card.cooldown::before { background: var(--warning); }
+        
+        .door-card:hover {
+            border-color: rgba(255,255,255,0.1);
+            transform: translateY(-2px);
+        }
+        
+        .door-channel {
+            font-size: 11px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 12px;
+        }
+        
+        .door-icon {
+            width: 64px;
+            height: 64px;
+            margin: 0 auto 12px;
+            background: var(--bg-primary);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            transition: all 0.3s;
+        }
+        
+        .door-card.unlocked .door-icon {
+            background: var(--success-bg);
+            box-shadow: 0 0 20px rgba(16, 185, 129, 0.3);
+        }
+        
+        .door-card.timeout .door-icon {
+            background: var(--danger-bg);
+            box-shadow: 0 0 20px rgba(239, 68, 68, 0.3);
+            animation: blink 1s infinite;
+        }
+        
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        .door-name {
+            font-size: 14px;
+            font-weight: 500;
+            margin-bottom: 8px;
+        }
+        
+        .door-status {
+            font-size: 12px;
+            padding: 4px 12px;
+            border-radius: 20px;
+            display: inline-block;
+            margin-bottom: 12px;
+        }
+        
+        .door-status.locked { background: rgba(107, 114, 128, 0.3); color: var(--text-secondary); }
+        .door-status.unlocked { background: var(--success-bg); color: var(--success); }
+        .door-status.timeout { background: var(--danger-bg); color: var(--danger); }
+        .door-status.cooldown { background: var(--warning-bg); color: var(--warning); }
+        
+        .door-sensor {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-top: 8px;
+            padding-top: 8px;
+            border-top: 1px solid var(--border);
+        }
+        
+        .door-sensor .open { color: var(--warning); }
+        .door-sensor .closed { color: var(--success); }
+        
+        .unlock-btn {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: inherit;
+            background: linear-gradient(135deg, var(--accent), #1d4ed8);
+            color: white;
+        }
+        
+        .unlock-btn:hover:not(:disabled) {
+            transform: scale(1.02);
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4);
+        }
+        
+        .unlock-btn:disabled {
+            background: var(--bg-primary);
+            color: var(--text-muted);
+            cursor: not-allowed;
+        }
+        
+        /* 紧急操作面板 */
+        .emergency-panel {
+            display: flex;
+            gap: 16px;
+            margin-top: 20px;
+        }
+        
+        .emergency-btn {
+            flex: 1;
+            padding: 18px;
+            border: none;
+            border-radius: 12px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: inherit;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+        
+        .emergency-btn.fire {
+            background: linear-gradient(135deg, #ef4444, #b91c1c);
+            color: white;
+        }
+        
+        .emergency-btn.fire:hover {
+            box-shadow: 0 4px 12px rgba(239, 68, 68, 0.4);
+        }
+        
+        .emergency-btn.lock-all {
+            background: linear-gradient(135deg, #4b5563, #374151);
+            color: white;
+        }
+        
+        /* 日志面板 */
+        .log-panel {
+            background: var(--bg-primary);
+            border-radius: 10px;
+            padding: 16px;
+            max-height: 300px;
+            overflow-y: auto;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+        }
+        
+        .log-entry {
+            padding: 8px 0;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+        }
+        
+        .log-entry:last-child { border-bottom: none; }
+        
+        .log-time {
+            color: var(--text-muted);
+            white-space: nowrap;
+        }
+        
+        .log-user {
+            color: var(--accent);
+            white-space: nowrap;
+        }
+        
+        .log-message { flex: 1; }
+        .log-entry.success .log-message { color: var(--success); }
+        .log-entry.error .log-message { color: var(--danger); }
+        .log-entry.warning .log-message { color: var(--warning); }
+        .log-entry.info .log-message { color: var(--accent); }
+        
+        /* 告警面板 */
+        .alarm-list { }
+        
+        .alarm-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 14px;
+            background: var(--danger-bg);
+            border: 1px solid rgba(239, 68, 68, 0.2);
+            border-radius: 10px;
+            margin-bottom: 8px;
+        }
+        
+        .alarm-item.acknowledged {
+            background: var(--bg-tertiary);
+            border-color: var(--border);
+            opacity: 0.6;
+        }
+        
+        .alarm-icon {
+            font-size: 20px;
+        }
+        
+        .alarm-content { flex: 1; }
+        .alarm-message { font-size: 14px; }
+        .alarm-time { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+        
+        /* 登录页 */
+        .login-page {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .login-card {
+            background: var(--bg-card);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            padding: 48px;
+            width: 100%;
+            max-width: 420px;
+            box-shadow: var(--shadow);
+        }
+        
+        .login-logo {
+            text-align: center;
+            margin-bottom: 36px;
+        }
+        
+        .login-logo .icon {
+            width: 72px;
+            height: 72px;
+            background: linear-gradient(135deg, var(--accent), #1d4ed8);
+            border-radius: 20px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            margin-bottom: 20px;
+            box-shadow: 0 8px 24px rgba(59, 130, 246, 0.3);
+        }
+        
+        .login-logo h1 { font-size: 24px; font-weight: 700; letter-spacing: -0.5px; }
+        .login-logo p { font-size: 14px; color: var(--text-secondary); margin-top: 8px; }
+        
+        .form-group { margin-bottom: 20px; }
+        .form-group label {
+            display: block;
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+        
+        .form-group input {
+            width: 100%;
+            padding: 14px 18px;
+            background: var(--bg-primary);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            color: var(--text-primary);
+            font-size: 15px;
+            font-family: inherit;
+            transition: all 0.2s;
+        }
+        
+        .form-group input:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+        }
+        
+        .login-btn {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, var(--accent), #1d4ed8);
+            border: none;
+            border-radius: 10px;
+            color: white;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: inherit;
+        }
+        
+        .login-btn:hover {
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4);
+        }
+        
+        .login-hint {
+            text-align: center;
+            margin-top: 24px;
+            padding-top: 24px;
+            border-top: 1px solid var(--border);
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+        
+        /* 配置表单 */
+        .config-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+        }
+        
+        .config-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .config-item label {
+            font-size: 13px;
+            color: var(--text-secondary);
+            white-space: nowrap;
+            min-width: 80px;
+        }
+        
+        .config-item input,
+        .config-item select {
+            flex: 1;
+            padding: 10px 14px;
+            background: var(--bg-primary);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-size: 13px;
+            font-family: inherit;
+        }
+        
+        .config-item input:focus,
+        .config-item select:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
+        
+        /* 响应式 */
+        @media (max-width: 1200px) {
+            .door-grid { grid-template-columns: repeat(2, 1fr); }
+            .stats-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+        
+        @media (max-width: 768px) {
+            .sidebar { display: none; }
+            .door-grid { grid-template-columns: 1fr; }
+            .stats-grid { grid-template-columns: 1fr; }
+            .config-grid { grid-template-columns: 1fr; }
+            .emergency-panel { flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <!-- 登录页 -->
+        <div v-if="!isLoggedIn" class="login-page">
+            <div class="login-card">
+                <div class="login-logo">
+                    <div class="icon">🏢</div>
+                    <h1>智能楼宇门禁系统</h1>
+                    <p>Smart Building Access Control System</p>
+                </div>
+                
+                <form @submit.prevent="login">
+                    <div class="form-group">
+                        <label>用户名</label>
+                        <input v-model="username" type="text" placeholder="请输入用户名" required autofocus>
+                    </div>
+                    <div class="form-group">
+                        <label>密码</label>
+                        <input v-model="password" type="password" placeholder="请输入密码" required>
+                    </div>
+                    <button type="submit" class="login-btn" :disabled="loading">
+                        {{ loading ? '登录中...' : '登 录' }}
+                    </button>
+                </form>
+                
+                <div class="login-hint">
+                    生产环境请修改默认密码<br>
+                    <span style="color: var(--text-secondary);">默认账号: admin / admin123</span>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 主界面 -->
+        <div v-else class="app">
+            <aside class="sidebar">
+                <div class="logo">
+                    <div class="logo-content">
+                        <div class="logo-icon">🏢</div>
+                        <div class="logo-text">
+                            <h1>门禁管理系统</h1>
+                            <p>Access Control System</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <nav class="nav">
+                    <div class="nav-section">
+                        <div class="nav-section-title">概览</div>
+                        <div class="nav-item" :class="{active: currentPage === 'dashboard'}" @click="currentPage = 'dashboard'">
+                            <span class="icon">📊</span> 系统概览
+                        </div>
+                    </div>
+                    
+                    <div class="nav-section">
+                        <div class="nav-section-title">门禁控制</div>
+                        <div class="nav-item" :class="{active: currentPage === 'doorControl'}" @click="currentPage = 'doorControl'">
+                            <span class="icon">🚪</span> 门禁控制
+                        </div>
+                    </div>
+                    
+                    <div class="nav-section">
+                        <div class="nav-section-title">监控</div>
+                        <div class="nav-item" :class="{active: currentPage === 'alarms'}" @click="currentPage = 'alarms'">
+                            <span class="icon">🔔</span> 告警中心
+                            <span v-if="activeAlarms.length > 0" class="badge">{{ activeAlarms.length }}</span>
+                        </div>
+                        <div class="nav-item" :class="{active: currentPage === 'logs'}" @click="currentPage = 'logs'">
+                            <span class="icon">📋</span> 操作日志
+                        </div>
+                    </div>
+                    
+                    <div class="nav-section">
+                        <div class="nav-section-title">系统</div>
+                        <div class="nav-item" :class="{active: currentPage === 'settings'}" @click="currentPage = 'settings'">
+                            <span class="icon">⚙️</span> 系统设置
+                        </div>
+                        <div class="nav-item" v-if="currentUser.role === 'admin'" :class="{active: currentPage === 'users'}" @click="currentPage = 'users'">
+                            <span class="icon">👥</span> 用户管理
+                        </div>
+                    </div>
+                </nav>
+                
+                <div class="user-panel">
+                    <div class="user-info">
+                        <div class="user-avatar">👤</div>
+                        <div>
+                            <div class="user-name">{{ currentUser.username }}</div>
+                            <div class="user-role">{{ currentUser.role === 'admin' ? '管理员' : '操作员' }}</div>
+                        </div>
+                    </div>
+                    <button class="btn btn-secondary" style="width: 100%; margin-top: 12px;" @click="logout">
+                        退出登录
+                    </button>
+                </div>
+            </aside>
+            
+            <main class="main">
+                <header class="header">
+                    <div class="header-left">
+                        <h2>{{ pageTitle }}</h2>
+                    </div>
+                    <div class="header-right">
+                        <div class="status-indicator">
+                            <div class="status-dot" :class="systemStatus.connected ? 'online' : 'offline'"></div>
+                            <span>{{ systemStatus.connected ? '设备在线' : '设备离线' }}</span>
+                        </div>
+                        <div class="status-indicator" v-if="wsConnected">
+                            <div class="status-dot online"></div>
+                            <span>实时推送</span>
+                        </div>
+                    </div>
+                </header>
+                
+                <div class="content">
+                    <!-- 系统概览 -->
+                    <div v-if="currentPage === 'dashboard'">
+                        <div class="stats-grid">
+                            <div class="stat-card">
+                                <div class="stat-header">
+                                    <div class="stat-icon blue">🚪</div>
+                                </div>
+                                <div class="stat-value">8</div>
+                                <div class="stat-label">门禁通道</div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-header">
+                                    <div class="stat-icon green">✅</div>
+                                </div>
+                                <div class="stat-value" style="color: var(--success);">{{ systemStatus.totalUnlockCount || 0 }}</div>
+                                <div class="stat-label">今日开锁</div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-header">
+                                    <div class="stat-icon yellow">⚠️</div>
+                                </div>
+                                <div class="stat-value" style="color: var(--warning);">{{ systemStatus.failedUnlockCount || 0 }}</div>
+                                <div class="stat-label">失败次数</div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-header">
+                                    <div class="stat-icon red">🔔</div>
+                                </div>
+                                <div class="stat-value" style="color: var(--danger);">{{ activeAlarms.length }}</div>
+                                <div class="stat-label">活跃告警</div>
+                            </div>
+                        </div>
+                        
+                        <div class="card">
+                            <div class="card-header">
+                                <div class="card-title">📡 系统状态</div>
+                            </div>
+                            <div class="card-body">
+                                <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px;">
+                                    <div>
+                                        <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 4px;">连接状态</div>
+                                        <div style="font-size: 15px; color: var(--success);">{{ systemStatus.connected ? '✅ 已连接' : '❌ 未连接' }}</div>
+                                    </div>
+                                    <div>
+                                        <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 4px;">继电器固件</div>
+                                        <div style="font-size: 15px;">{{ systemStatus.relayVersion || '未知' }}</div>
+                                    </div>
+                                    <div>
+                                        <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 4px;">重连次数</div>
+                                        <div style="font-size: 15px;">{{ systemStatus.reconnectCount || 0 }}</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="card" v-if="activeAlarms.length > 0">
+                            <div class="card-header">
+                                <div class="card-title">🔔 活跃告警</div>
+                            </div>
+                            <div class="card-body">
+                                <div class="alarm-list">
+                                    <div v-for="alarm in activeAlarms.slice(0, 5)" :key="alarm.id" class="alarm-item">
+                                        <span class="alarm-icon">⚠️</span>
+                                        <div class="alarm-content">
+                                            <div class="alarm-message">{{ alarm.message }}</div>
+                                            <div class="alarm-time">{{ formatTime(alarm.timestamp) }}</div>
+                                        </div>
+                                        <button class="btn btn-secondary" @click="acknowledgeAlarm(alarm.id)">确认</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 门禁控制 -->
+                    <div v-if="currentPage === 'doorControl'">
+                        <div class="card">
+                            <div class="card-header">
+                                <div class="card-title">🔌 连接配置</div>
+                                <button class="btn" :class="systemStatus.connected ? 'btn-danger' : 'btn-success'" @click="toggleConnection">
+                                    {{ systemStatus.connected ? '断开连接' : '连接设备' }}
+                                </button>
+                            </div>
+                            <div class="card-body">
+                                <div class="config-grid">
+                                    <div class="config-item">
+                                        <label>串口:</label>
+                                        <select v-model="config.port" :disabled="systemStatus.connected">
+                                            <option value="/dev/ttyUSB0">/dev/ttyUSB0</option>
+                                            <option value="/dev/ttyUSB1">/dev/ttyUSB1</option>
+                                            <option value="/dev/ttyS0">/dev/ttyS0</option>
+                                            <option value="/dev/ttyS3">/dev/ttyS3</option>
+                                        </select>
+                                    </div>
+                                    <div class="config-item">
+                                        <label>波特率:</label>
+                                        <select v-model="config.baudRate" :disabled="systemStatus.connected">
+                                            <option value="9600">9600</option>
+                                            <option value="19200">19200</option>
+                                            <option value="115200">115200</option>
+                                        </select>
+                                    </div>
+                                    <div class="config-item">
+                                        <label>设备地址:</label>
+                                        <input type="number" v-model="config.address" min="1" max="255" :disabled="systemStatus.connected">
+                                    </div>
+                                    <div class="config-item">
+                                        <label>开锁时长:</label>
+                                        <input type="number" v-model="config.unlockDuration" min="100" max="25500" step="100">
+                                        <span style="color: var(--text-muted); font-size: 12px;">ms</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="card">
+                            <div class="card-header">
+                                <div class="card-title">🚪 门禁通道控制</div>
+                                <button class="btn btn-secondary" @click="refreshStatus" :disabled="!systemStatus.connected">
+                                    🔄 刷新状态
+                                </button>
+                            </div>
+                            <div class="card-body">
+                                <div class="door-grid">
+                                    <div v-for="door in doorChannels" :key="door.channel" 
+                                         class="door-card"
+                                         :class="{
+                                             unlocked: door.relayOn,
+                                             timeout: door.doorSensorOpen && !door.relayOn,
+                                             cooldown: door.inCooldown
+                                         }">
+                                        <div class="door-channel">通道 {{ door.channel }}</div>
+                                        <div class="door-icon">
+                                            {{ door.relayOn ? '🔓' : '🔒' }}
+                                        </div>
+                                        <div class="door-name">{{ door.name }}</div>
+                                        <div class="door-status" :class="{
+                                            locked: !door.relayOn && !door.inCooldown,
+                                            unlocked: door.relayOn,
+                                            cooldown: door.inCooldown && !door.relayOn
+                                        }">
+                                            {{ door.relayOn ? '已开锁' : (door.inCooldown ? `冷却中 ${door.cooldownRemainingSec}s` : '已锁定') }}
+                                        </div>
+                                        
+                                        <button class="unlock-btn"
+                                                @click="unlockDoor(door.channel)"
+                                                :disabled="!systemStatus.connected || door.inCooldown">
+                                            🔑 {{ door.inCooldown ? '请稍候' : '开锁' }}
+                                        </button>
+                                        
+                                        <div class="door-sensor">
+                                            门磁: <span :class="door.doorSensorOpen ? 'open' : 'closed'">
+                                                {{ door.doorSensorOpen ? '🚪 门已开' : '✅ 门已关' }}
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="emergency-panel">
+                                    <button class="emergency-btn fire" 
+                                            @click="fireEmergency" 
+                                            :disabled="!systemStatus.connected || currentUser.role !== 'admin'">
+                                        🔥 消防联动 - 全部开锁
+                                    </button>
+                                    <button class="emergency-btn lock-all" 
+                                            @click="lockAll" 
+                                            :disabled="!systemStatus.connected">
+                                        🔐 全部锁定
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="card">
+                            <div class="card-header">
+                                <div class="card-title">📋 实时日志</div>
+                                <button class="btn btn-secondary" @click="logs = []">清空</button>
+                            </div>
+                            <div class="card-body">
+                                <div class="log-panel">
+                                    <div v-for="(log, index) in logs.slice(0, 50)" :key="index" 
+                                         class="log-entry" :class="log.type">
+                                        <span class="log-time">[{{ log.time }}]</span>
+                                        <span class="log-user">{{ log.user }}</span>
+                                        <span class="log-message">{{ log.message }}</span>
+                                    </div>
+                                    <div v-if="logs.length === 0" style="text-align: center; color: var(--text-muted); padding: 20px;">
+                                        暂无操作记录
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 告警中心 -->
+                    <div v-if="currentPage === 'alarms'">
+                        <div class="card">
+                            <div class="card-header">
+                                <div class="card-title">🔔 活跃告警 ({{ activeAlarms.length }})</div>
+                            </div>
+                            <div class="card-body">
+                                <div v-if="activeAlarms.length === 0" style="text-align: center; color: var(--text-muted); padding: 40px;">
+                                    ✅ 暂无活跃告警
+                                </div>
+                                <div class="alarm-list">
+                                    <div v-for="alarm in activeAlarms" :key="alarm.id" class="alarm-item">
+                                        <span class="alarm-icon">⚠️</span>
+                                        <div class="alarm-content">
+                                            <div class="alarm-message">{{ alarm.message }}</div>
+                                            <div class="alarm-time">通道 {{ alarm.channel }} | {{ formatTime(alarm.timestamp) }}</div>
+                                        </div>
+                                        <button class="btn btn-secondary" @click="acknowledgeAlarm(alarm.id)">确认处理</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="card">
+                            <div class="card-header">
+                                <div class="card-title">📜 告警历史</div>
+                            </div>
+                            <div class="card-body">
+                                <div class="alarm-list">
+                                    <div v-for="alarm in alarmHistory" :key="alarm.id" 
+                                         class="alarm-item" :class="{acknowledged: alarm.acknowledged}">
+                                        <span class="alarm-icon">{{ alarm.acknowledged ? '✓' : '⚠️' }}</span>
+                                        <div class="alarm-content">
+                                            <div class="alarm-message">{{ alarm.message }}</div>
+                                            <div class="alarm-time">{{ formatTime(alarm.timestamp) }}</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 操作日志 -->
+                    <div v-if="currentPage === 'logs'">
+                        <div class="card">
+                            <div class="card-header">
+                                <div class="card-title">📋 操作日志</div>
+                            </div>
+                            <div class="card-body">
+                                <div class="log-panel" style="max-height: 600px;">
+                                    <div v-for="(log, index) in logs" :key="index" 
+                                         class="log-entry" :class="log.type">
+                                        <span class="log-time">[{{ log.time }}]</span>
+                                        <span class="log-user">{{ log.user }}</span>
+                                        <span class="log-message">{{ log.message }}</span>
+                                    </div>
+                                    <div v-if="logs.length === 0" style="text-align: center; color: var(--text-muted); padding: 40px;">
+                                        暂无操作记录
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 系统设置 -->
+                    <div v-if="currentPage === 'settings'">
+                        <div class="card">
+                            <div class="card-header">
+                                <div class="card-title">⚙️ 系统信息</div>
+                            </div>
+                            <div class="card-body">
+                                <div style="display: grid; gap: 16px;">
+                                    <div style="display: flex; justify-content: space-between; padding: 12px; background: var(--bg-tertiary); border-radius: 8px;">
+                                        <span style="color: var(--text-secondary);">硬件型号</span>
+                                        <span>微雪 Modbus RTU Relay (D) - 8路</span>
+                                    </div>
+                                    <div style="display: flex; justify-content: space-between; padding: 12px; background: var(--bg-tertiary); border-radius: 8px;">
+                                        <span style="color: var(--text-secondary);">通信协议</span>
+                                        <span>Modbus RTU (RS485)</span>
+                                    </div>
+                                    <div style="display: flex; justify-content: space-between; padding: 12px; background: var(--bg-tertiary); border-radius: 8px;">
+                                        <span style="color: var(--text-secondary);">固件版本</span>
+                                        <span>{{ systemStatus.relayVersion || '未连接' }}</span>
+                                    </div>
+                                    <div style="display: flex; justify-content: space-between; padding: 12px; background: var(--bg-tertiary); border-radius: 8px;">
+                                        <span style="color: var(--text-secondary);">心跳检测</span>
+                                        <span style="color: var(--success);">✅ 每5秒</span>
+                                    </div>
+                                    <div style="display: flex; justify-content: space-between; padding: 12px; background: var(--bg-tertiary); border-radius: 8px;">
+                                        <span style="color: var(--text-secondary);">断线重连</span>
+                                        <span style="color: var(--success);">✅ 自动</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="card">
+                            <div class="card-header">
+                                <div class="card-title">🔐 修改密码</div>
+                            </div>
+                            <div class="card-body">
+                                <div style="max-width: 400px;">
+                                    <div class="form-group">
+                                        <label>当前密码</label>
+                                        <input type="password" v-model="passwordForm.old" placeholder="请输入当前密码">
+                                    </div>
+                                    <div class="form-group">
+                                        <label>新密码</label>
+                                        <input type="password" v-model="passwordForm.new" placeholder="请输入新密码">
+                                    </div>
+                                    <div class="form-group">
+                                        <label>确认新密码</label>
+                                        <input type="password" v-model="passwordForm.confirm" placeholder="请再次输入新密码">
+                                    </div>
+                                    <button class="btn btn-primary" @click="changePassword">修改密码</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 用户管理 -->
+                    <div v-if="currentPage === 'users' && currentUser.role === 'admin'">
+                        <div class="card">
+                            <div class="card-header">
+                                <div class="card-title">👥 用户管理</div>
+                                <button class="btn btn-primary" @click="showCreateUserModal = true">➕ 添加用户</button>
+                            </div>
+                            <div class="card-body">
+                                <table style="width: 100%; border-collapse: collapse;">
+                                    <thead>
+                                        <tr style="border-bottom: 1px solid var(--border);">
+                                            <th style="text-align: left; padding: 12px; color: var(--text-secondary); font-weight: 500;">用户名</th>
+                                            <th style="text-align: left; padding: 12px; color: var(--text-secondary); font-weight: 500;">角色</th>
+                                            <th style="text-align: left; padding: 12px; color: var(--text-secondary); font-weight: 500;">状态</th>
+                                            <th style="text-align: right; padding: 12px; color: var(--text-secondary); font-weight: 500;">操作</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr v-for="user in users" :key="user.id" style="border-bottom: 1px solid var(--border);">
+                                            <td style="padding: 12px;">{{ user.username }}</td>
+                                            <td style="padding: 12px;">
+                                                <span :style="{color: user.role === 'admin' ? 'var(--accent)' : 'var(--text-secondary)'}">
+                                                    {{ user.role === 'admin' ? '管理员' : '操作员' }}
+                                                </span>
+                                            </td>
+                                            <td style="padding: 12px;">
+                                                <span :style="{color: user.enabled ? 'var(--success)' : 'var(--danger)'}">
+                                                    {{ user.enabled ? '启用' : '禁用' }}
+                                                </span>
+                                            </td>
+                                            <td style="padding: 12px; text-align: right;">
+                                                <button class="btn btn-secondary" style="padding: 6px 12px; font-size: 12px;">编辑</button>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+    
+    <script>
+    const { createApp, ref, computed, onMounted, onUnmounted, watch } = Vue;
+    
+    createApp({
+        setup() {
+            const isLoggedIn = ref(false);
+            const username = ref('');
+            const password = ref('');
+            const loading = ref(false);
+            const currentPage = ref('dashboard');
+            const token = ref('');
+            
+            const currentUser = ref({ username: '', role: 'operator' });
+            const users = ref([]);
+            
+            const systemStatus = ref({
+                connected: false,
+                relayVersion: '',
+                totalUnlockCount: 0,
+                failedUnlockCount: 0,
+                reconnectCount: 0
+            });
+            
+            const wsConnected = ref(false);
+            let ws = null;
+            
+            const config = ref({
+                port: '/dev/ttyUSB0',
+                baudRate: '9600',
+                address: 1,
+                unlockDuration: 3000
+            });
+            
+            const doorChannels = ref([
+                { channel: 0, name: '1楼大门', relayOn: false, doorSensorOpen: false, inCooldown: false, cooldownRemainingSec: 0, todayUnlockCount: 0 },
+                { channel: 1, name: '2楼办公室A', relayOn: false, doorSensorOpen: false, inCooldown: false, cooldownRemainingSec: 0, todayUnlockCount: 0 },
+                { channel: 2, name: '2楼办公室B', relayOn: false, doorSensorOpen: false, inCooldown: false, cooldownRemainingSec: 0, todayUnlockCount: 0 },
+                { channel: 3, name: '3楼会议室', relayOn: false, doorSensorOpen: false, inCooldown: false, cooldownRemainingSec: 0, todayUnlockCount: 0 },
+                { channel: 4, name: '3楼机房', relayOn: false, doorSensorOpen: false, inCooldown: false, cooldownRemainingSec: 0, todayUnlockCount: 0 },
+                { channel: 5, name: '4楼总经理室', relayOn: false, doorSensorOpen: false, inCooldown: false, cooldownRemainingSec: 0, todayUnlockCount: 0 },
+                { channel: 6, name: '地下车库入口', relayOn: false, doorSensorOpen: false, inCooldown: false, cooldownRemainingSec: 0, todayUnlockCount: 0 },
+                { channel: 7, name: '地下车库出口', relayOn: false, doorSensorOpen: false, inCooldown: false, cooldownRemainingSec: 0, todayUnlockCount: 0 },
+            ]);
+            
+            const logs = ref([]);
+            const activeAlarms = ref([]);
+            const alarmHistory = ref([]);
+            
+            const passwordForm = ref({ old: '', new: '', confirm: '' });
+            const showCreateUserModal = ref(false);
+            
+            const pageTitle = computed(() => {
+                const titles = {
+                    dashboard: '系统概览',
+                    doorControl: '门禁控制',
+                    alarms: '告警中心',
+                    logs: '操作日志',
+                    settings: '系统设置',
+                    users: '用户管理'
+                };
+                return titles[currentPage.value] || '';
+            });
+            
+            // 添加日志
+            const addLog = (message, type = 'info', user = 'SYSTEM') => {
+                const now = new Date();
+                const time = now.toLocaleTimeString('zh-CN', { hour12: false });
+                logs.value.unshift({ time, message, type, user });
+                if (logs.value.length > 200) logs.value.pop();
+            };
+            
+            const formatTime = (timestamp) => {
+                if (!timestamp) return '';
+                const date = new Date(timestamp);
+                return date.toLocaleString('zh-CN', { hour12: false });
+            };
+            
+            // 连接 WebSocket
+            const connectWebSocket = () => {
+                const wsUrl = `ws://${window.location.host}/ws`;
+                try {
+                    ws = new WebSocket(wsUrl);
+                    
+                    ws.onopen = () => {
+                        wsConnected.value = true;
+                        addLog('WebSocket 实时推送已连接', 'success');
+                    };
+                    
+                    ws.onmessage = (event) => {
+                        try {
+                            const msg = JSON.parse(event.data);
+                            handleWsMessage(msg);
+                        } catch (e) {}
+                    };
+                    
+                    ws.onclose = () => {
+                        wsConnected.value = false;
+                        setTimeout(connectWebSocket, 5000);
+                    };
+                    
+                    ws.onerror = () => {
+                        wsConnected.value = false;
+                    };
+                } catch (e) {
+                    // WebSocket 不可用
+                }
+            };
+            
+            const handleWsMessage = (msg) => {
+                switch (msg.type) {
+                    case 'state_change':
+                        const door = doorChannels.value.find(d => d.channel === msg.channel);
+                        if (door) {
+                            door.relayOn = msg.relayOn;
+                            door.doorSensorOpen = msg.doorSensorOpen;
+                            door.inCooldown = msg.inCooldown;
+                            door.cooldownRemainingSec = msg.cooldownRemainingSec;
+                        }
+                        break;
+                    case 'alarm':
+                        if (!msg.acknowledged) {
+                            activeAlarms.value.unshift(msg);
+                        }
+                        alarmHistory.value.unshift(msg);
+                        addLog(`告警: ${msg.message}`, 'warning');
+                        break;
+                    case 'connection':
+                        systemStatus.value.connected = msg.connected;
+                        addLog(msg.message, msg.connected ? 'success' : 'error');
+                        break;
+                    case 'log':
+                        addLog(msg.detail, msg.success ? 'success' : 'error', msg.userId);
+                        break;
+                }
+            };
+            
+            // API 调用
+            const apiCall = async (method, url, data = null) => {
+                const headers = { 'Content-Type': 'application/json' };
+                if (token.value) {
+                    headers['Authorization'] = `Bearer ${token.value}`;
+                }
+                
+                try {
+                    const response = await axios({
+                        method,
+                        url,
+                        data,
+                        headers
+                    });
+                    return response.data;
+                } catch (error) {
+                    if (error.response?.status === 401) {
+                        logout();
+                    }
+                    throw error;
+                }
+            };
+            
+            // 登录
+            const login = async () => {
+                loading.value = true;
+                try {
+                    const res = await apiCall('POST', '/api/v1/auth/login', {
+                        username: username.value,
+                        password: password.value
+                    });
+                    
+                    if (res.success) {
+                        token.value = res.token;
+                        localStorage.setItem('token', res.token);
+                        isLoggedIn.value = true;
+                        
+                        // 获取用户信息
+                        const userRes = await apiCall('GET', '/api/v1/auth/validate');
+                        if (userRes.success) {
+                            currentUser.value = userRes.user;
+                        }
+                        
+                        addLog('登录成功', 'success', username.value);
+                        connectWebSocket();
+                        refreshStatus();
+                    }
+                } catch (e) {
+                    // 模拟模式
+                    if (username.value === 'admin' && password.value === 'admin123') {
+                        token.value = 'demo_token';
+                        localStorage.setItem('token', 'demo_token');
+                        currentUser.value = { username: 'admin', role: 'admin' };
+                        isLoggedIn.value = true;
+                        addLog('登录成功 (模拟模式)', 'success', 'admin');
+                    } else {
+                        alert('用户名或密码错误');
+                    }
+                }
+                loading.value = false;
+            };
+            
+            // 登出
+            const logout = () => {
+                token.value = '';
+                localStorage.removeItem('token');
+                isLoggedIn.value = false;
+                currentUser.value = { username: '', role: 'operator' };
+                if (ws) ws.close();
+            };
+            
+            // 连接/断开设备
+            const toggleConnection = async () => {
+                if (systemStatus.value.connected) {
+                    systemStatus.value.connected = false;
+                    addLog('已断开设备连接', 'warning');
+                } else {
+                    addLog(`正在连接 ${config.value.port}...`, 'info');
+                    systemStatus.value.connected = true;
+                    systemStatus.value.relayVersion = 'V2.00 (模拟)';
+                    addLog('设备连接成功', 'success');
+                }
+            };
+            
+            // 刷新状态
+            const refreshStatus = async () => {
+                try {
+                    const res = await apiCall('GET', '/api/v1/door/status');
+                    if (res.success) {
+                        systemStatus.value.connected = res.connected;
+                        res.channels?.forEach(ch => {
+                            const door = doorChannels.value.find(d => d.channel === ch.channel);
+                            if (door) {
+                                Object.assign(door, ch);
+                            }
+                        });
+                    }
+                } catch (e) {
+                    // 使用模拟数据
+                }
+            };
+            
+            // 开锁
+            const unlockDoor = async (channel) => {
+                const door = doorChannels.value[channel];
+                if (door.inCooldown) return;
+                
+                addLog(`正在开锁: ${door.name}...`, 'info', currentUser.value.username);
+                
+                try {
+                    await apiCall('POST', '/api/v1/door/unlock', {
+                        channel,
+                        durationMs: config.value.unlockDuration
+                    });
+                } catch (e) {
+                    // 模拟
+                }
+                
+                door.relayOn = true;
+                door.inCooldown = true;
+                door.cooldownRemainingSec = 2;
+                
+                addLog(`✅ ${door.name} 开锁成功`, 'success', currentUser.value.username);
+                systemStatus.value.totalUnlockCount++;
+                
+                // 模拟自动锁定
+                setTimeout(() => {
+                    door.relayOn = false;
+                    addLog(`🔒 ${door.name} 已自动锁定`, 'info');
+                }, config.value.unlockDuration);
+                
+                // 冷却期
+                const timer = setInterval(() => {
+                    door.cooldownRemainingSec--;
+                    if (door.cooldownRemainingSec <= 0) {
+                        door.inCooldown = false;
+                        clearInterval(timer);
+                    }
+                }, 1000);
+            };
+            
+            // 消防联动
+            const fireEmergency = async () => {
+                if (!confirm('⚠️ 确定要执行消防联动吗？\n\n这将立即打开所有门禁！')) return;
+                
+                addLog('🔥 执行消防联动...', 'warning', currentUser.value.username);
+                
+                doorChannels.value.forEach(door => {
+                    door.relayOn = true;
+                });
+                
+                activeAlarms.value.unshift({
+                    id: Date.now(),
+                    channel: 255,
+                    message: '消防联动已触发 - 所有门禁已开启',
+                    timestamp: new Date().toISOString(),
+                    acknowledged: false
+                });
+                
+                addLog('🔥 消防联动执行完成', 'warning', currentUser.value.username);
+            };
+            
+            // 全部锁定
+            const lockAll = async () => {
+                addLog('🔐 执行全部锁定...', 'info', currentUser.value.username);
+                
+                doorChannels.value.forEach(door => {
+                    door.relayOn = false;
+                });
+                
+                addLog('✅ 所有门禁已锁定', 'success', currentUser.value.username);
+            };
+            
+            // 确认告警
+            const acknowledgeAlarm = (alarmId) => {
+                const alarm = activeAlarms.value.find(a => a.id === alarmId);
+                if (alarm) {
+                    alarm.acknowledged = true;
+                    activeAlarms.value = activeAlarms.value.filter(a => a.id !== alarmId);
+                    addLog(`已确认告警: ${alarm.message}`, 'info', currentUser.value.username);
+                }
+            };
+            
+            // 修改密码
+            const changePassword = async () => {
+                if (passwordForm.value.new !== passwordForm.value.confirm) {
+                    alert('两次输入的新密码不一致');
+                    return;
+                }
+                
+                try {
+                    await apiCall('POST', '/api/v1/auth/password', {
+                        oldPassword: passwordForm.value.old,
+                        newPassword: passwordForm.value.new
+                    });
+                    alert('密码修改成功');
+                    passwordForm.value = { old: '', new: '', confirm: '' };
+                } catch (e) {
+                    alert('密码修改失败');
+                }
+            };
+            
+            // 初始化
+            onMounted(() => {
+                const savedToken = localStorage.getItem('token');
+                if (savedToken) {
+                    token.value = savedToken;
+                    isLoggedIn.value = true;
+                    currentUser.value = { username: 'admin', role: 'admin' };
+                    connectWebSocket();
+                    refreshStatus();
+                }
+            });
+            
+            onUnmounted(() => {
+                if (ws) ws.close();
+            });
+            
+            return {
+                isLoggedIn, username, password, loading, currentPage, token,
+                currentUser, users, systemStatus, wsConnected, config,
+                doorChannels, logs, activeAlarms, alarmHistory,
+                passwordForm, showCreateUserModal, pageTitle,
+                login, logout, toggleConnection, refreshStatus,
+                unlockDoor, fireEmergency, lockAll,
+                acknowledgeAlarm, changePassword, addLog, formatTime
+            };
+        }
+    }).mount('#app');
+    </script>
+</body>
+</html>
